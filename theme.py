@@ -21,6 +21,7 @@ LIGHT = {
     'answer': '#2E7D32',      # correct pronunciation shown for a wrong syllable
     'good': '#2E7D32',
     'bad': '#C62828',
+    'warn': '#B26A00',        # lazy sound: marked, but common among native speakers
     'button': '#616161',
     'button_over': '#757575',
     'on_button': 'white',
@@ -37,6 +38,7 @@ DARK = {
     'answer': '#7CCB7F',
     'good': '#7CCB7F',
     'bad': '#EF6B6B',
+    'warn': '#E0A040',
     'button': '#4A4A4A',
     'button_over': '#5C5C5C',
     'on_button': 'white',

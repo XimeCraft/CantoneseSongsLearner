@@ -1,6 +1,11 @@
 import glob
+import json
 import os
+import queue
 import re
+import threading
+import time
+import traceback
 from datetime import date, datetime
 from tkinter import *
 from tkinter import font as tkfont, messagebox, ttk
@@ -12,6 +17,9 @@ import jyutping
 import learnCantonese as lc
 import theme
 from progress import Progress
+from speech.history import History
+from speech.lyrics import CJK, LyricsFormatError, parse_line
+from speech.recorder import MAX_SECONDS, Recorder, prepare
 from theme import C, button, font, label
 from utils import center_window, menubar
 
@@ -19,7 +27,10 @@ from utils import center_window, menubar
 SONG_DIR = 'data/songs'
 W_DIR = 'data/new words.json'
 INFO_DIR = 'data/songs info.csv'
+S_DIR = 'data/settings.json'
+MODEL_DIR = 'data/models/pronunciation'
 FLASHCARD_SESSION = 20
+DEFAULT_RECORD_KEY = 'space'
 
 
 # ------------------------------------------------------------------
@@ -39,6 +50,33 @@ def load_song(name):
     cn_l, en_l = clean_l[::2], clean_l[1::2]
     n = min(len(cn_l), len(en_l))
     return cn_l[:n], en_l[:n]
+
+def load_settings():
+    try:
+        with open(S_DIR, encoding='utf-8') as f:
+            return json.load(f)
+    except (FileNotFoundError, json.JSONDecodeError):
+        return {}
+
+def save_settings(settings):
+    tmp = S_DIR + '.tmp'
+    with open(tmp, 'w', encoding='utf-8') as f:
+        json.dump(settings, f, indent=4, ensure_ascii=False)
+    os.replace(tmp, S_DIR)
+
+def key_name(keysym):
+    """A Tk keysym as shown to the user: 'space' -> 'Space', 'r' -> 'R'."""
+    return keysym.upper() if len(keysym) == 1 else keysym[:1].upper() + keysym[1:]
+
+def syllable_parts(token):
+    """(initial, final, tone) of a jyutping token for colouring: 'can4' -> ('c', 'an', '4').
+    Tokens with alternatives such as 'sang1/saang1' are kept whole: (token, '', '').
+    """
+    match = re.fullmatch(r'([a-z]+)(\d*)', token.lower())
+    parts = jyutping.split(match.group(1)) if match else None
+    if parts is None:
+        return token, '', ''
+    return parts[0], parts[1], match.group(2)
 
 def is_chinese(char):
     return '\u4e00' <= char <= '\u9fff' or '\u3400' <= char <= '\u4dbf'
@@ -550,9 +588,10 @@ class SongsPage(Page):
 
         buttonframe = Frame(self)
         buttonframe.pack(pady=(6, 14))
-        button(buttonframe, 'Play Cantonese', self.play, accent=True).pack(side=LEFT, padx=8)
-        button(buttonframe, 'Show Lyrics', self.show_lyrics).pack(side=LEFT, padx=8)
-        button(buttonframe, 'Delete Song', self.delete_song).pack(side=LEFT, padx=8)
+        button(buttonframe, 'Play Cantonese', self.play, width=140, accent=True).pack(side=LEFT, padx=8)
+        button(buttonframe, 'Pronunciation', self.speak, width=130).pack(side=LEFT, padx=8)
+        button(buttonframe, 'Show Lyrics', self.show_lyrics, width=120).pack(side=LEFT, padx=8)
+        button(buttonframe, 'Delete Song', self.delete_song, width=120).pack(side=LEFT, padx=8)
         button(buttonframe, 'Reset View', self.table.reset, width=110).pack(side=LEFT, padx=8)
 
         self.load_rows(select)
@@ -592,6 +631,11 @@ class SongsPage(Page):
         name = self.selected_song()
         if name:
             self.app.show(PracticePage, song=name)
+
+    def speak(self):
+        name = self.selected_song()
+        if name:
+            self.app.show(SpeakPage, song=name)
 
     def show_lyrics(self):
         name = self.selected_song()
@@ -709,6 +753,7 @@ class LyricsPage(Page):
 
         bar = header(self, song, lambda: app.show(SongsPage, select=song), home=True)
         button(bar, 'Play Cantonese', lambda: app.show(PracticePage, song=song), width=140, accent=True).pack(side=RIGHT)
+        button(bar, 'Pronunciation', lambda: app.show(SpeakPage, song=song), width=130).pack(side=RIGHT, padx=(0, 8))
         self.tones = BooleanVar(value=True)
         ttk.Checkbutton(bar, text='Show tones', variable=self.tones, command=self.update_tones).pack(side=RIGHT, padx=14)
 
@@ -957,6 +1002,424 @@ class PracticePage(Page):
         if self.session_words:
             misses = {word: n for word, (_, n) in self.session_words.items()}
             self.app.show(WordsPage, session=(self.song, misses))
+
+
+# ------------------------------------------------------------------
+#  Pronunciation Page
+#  -- A lyric line with its jyutping; a key starts and stops the recording
+#  -- Two speech models listen to it. A character both judge wrong is marked,
+#     on the part that sounded different (initial or final), with what was heard
+#  -- Tones are not checked
+#  -- Marked characters go to pronunciation.json; the word book is not touched
+# ------------------------------------------------------------------
+
+class SpeakPage(Page):
+
+    SYLLABLE_FONT, CHAR_FONT, HEARD_FONT = 18, 26, 13
+    RESERVED_KEYS = ('Left', 'Right', 'Return', 'Escape')
+    START_TIMEOUT = 4       # seconds to wait for the microphone to deliver audio
+
+    def __init__(self, app, song, start=None):
+        super().__init__(app)
+        self.song = song
+        self.cn_l, self.en_l = load_song(song)
+        self.total = len(self.cn_l)
+        self.N = max(0, min(app.history.position(song) if start is None else start, self.total - 1))
+        self.state = 'loading'          # loading, unavailable, ready, starting, recording, checking
+        self.recorder = Recorder()
+        self.syllables = None           # None when the line can't be checked
+        self.checks = None              # result of the last check of this line
+        self.cells = []                 # per character: (syllable labels, character label, heard label)
+        self.session = {}               # character -> [jyutping, times marked in this session, colour tag]
+        self.result = ('', 'muted')     # status text and colour of that check
+        self.reason = ''                # why the check is unavailable
+        self.held = {}                  # key -> time of its last press event, to ignore key repeat
+        self.capturing = False          # waiting for the new record key
+        self.last_toggle = 0
+        self.started_at = 0
+        self.closed = False
+
+        bar = header(self, song, lambda: app.show(SongsPage, select=song), home=True)
+        if self.total == 0:
+            label(self, 'This song has no lyrics.', color='muted').pack(pady=40)
+            return
+
+        self.position = label(bar, '', size=14, color='muted')
+        self.position.pack(side=RIGHT)
+        self.show_jyutping = BooleanVar(value=True)
+        ttk.Checkbutton(bar, text='Show jyutping', variable=self.show_jyutping, command=self.paint,
+                        takefocus=0).pack(side=RIGHT, padx=14)
+
+        self.bar = ttk.Progressbar(self, maximum=self.total)
+        self.bar.pack(fill=X, padx=16, pady=(2, 6))
+
+        panel = Frame(self, bg=C['surface2'])
+        panel.pack(fill=X, padx=16, pady=4)
+        self.line = Frame(panel, bg=C['surface2'])
+        self.line.pack(pady=12)
+
+        label(self, 'Red: sounded different, with what was heard below  ·  Amber: lazy sound (懒音), common in casual speech'
+                    '  ·  Tones are not checked', size=12, color='muted').pack(pady=(2, 0))
+
+        self.status = label(self, '', size=14)
+        self.status.pack(pady=(10, 4))
+        self.meter = ttk.Progressbar(self, maximum=100, length=320)
+        self.meter.pack()
+
+        buttonframe = Frame(self)
+        buttonframe.pack(pady=10)
+        button(buttonframe, '←', lambda: self.move(-1), width=90).pack(side=LEFT, padx=8)
+        self.record_button = button(buttonframe, '', self.toggle, width=240, accent=True)
+        self.record_button.config(disabledbackground=C['surface2'], disabledforeground=C['muted'], takefocus=0)
+        self.record_button.pack(side=LEFT, padx=8)
+        button(buttonframe, '→', lambda: self.move(1), width=90).pack(side=LEFT, padx=8)
+
+        row = Frame(self)
+        row.pack(fill=X, padx=16, pady=(8, 0))
+        label(row, 'Marked in this session', size=13, color='muted').pack(side=LEFT)
+        self.key_button = button(row, '', self.capture_key, width=190)
+        self.key_button.config(takefocus=0)
+        self.key_button.pack(side=RIGHT)
+        self.t2 = Text(self, width=1, height=4, font=font(14), wrap=WORD, state=DISABLED, takefocus=0)
+        self.t2.tag_config('bad', foreground=C['bad'])
+        self.t2.tag_config('warn', foreground=C['warn'])
+        self.t2.pack(fill=BOTH, expand=1, padx=16, pady=(4, 6))
+
+        self.hint = label(self, '', size=12, color='muted')
+        self.hint.pack(pady=(0, 12))
+
+        self.bind_global('<KeyPress>', self.on_key)
+        self.bind_global('<KeyRelease>', lambda e: self.held.pop(e.keysym, None))
+        self.focus_set()
+        self.show_line()
+        self.load_checker()
+
+    def destroy(self):
+        self.closed = True
+        self.recorder.stop()
+        super().destroy()
+
+    @property
+    def record_key(self):
+        return self.app.settings.get('record_key', DEFAULT_RECORD_KEY)
+
+    # --------------------------------------------------------------
+    #  Work off the Tk thread
+    # --------------------------------------------------------------
+
+    def run_async(self, work, done):
+        """Run work() on a thread, then done(ok, result or exception) on the Tk thread."""
+        result = queue.Queue()
+
+        def target():
+            try:
+                result.put((True, work()))
+            except Exception as e:
+                traceback.print_exc()
+                result.put((False, e))
+
+        def poll():
+            if self.closed:
+                return
+            try:
+                ok, value = result.get_nowait()
+            except queue.Empty:
+                self.after(50, poll)
+                return
+            done(ok, value)
+
+        threading.Thread(target=target, daemon=True).start()
+        poll()
+
+    def load_checker(self):
+        if self.app.checker is not None:
+            self.set_state('ready')
+            return
+
+        def work():
+            """Return the model files that are missing; none means the models are loaded."""
+            # imported here: onnxruntime and the dictionaries take over a second to load
+            from speech.checker import Checker, missing_files
+            missing = missing_files(MODEL_DIR)
+            if not missing:
+                self.app.checker = Checker(MODEL_DIR)
+            return missing
+
+        def done(ok, value):
+            if not ok:
+                self.set_state('unavailable', f'Pronunciation check is not available on this Mac: {value}')
+            elif value:
+                self.set_state('unavailable', f'Speech models not found in {os.path.abspath(MODEL_DIR)}')
+            else:
+                self.set_state('ready')
+
+        self.set_state('loading')
+        self.run_async(work, done)
+
+    # --------------------------------------------------------------
+    #  Display
+    # --------------------------------------------------------------
+
+    def set_state(self, state, message=None, color='muted'):
+        """Switch state and update the button; message replaces the state's own status text."""
+        self.state = state
+        key = key_name(self.record_key)
+        text, enabled = {
+            'loading': ('Loading speech models…', False),
+            'unavailable': ('● Record', False),
+            'ready': (f'● Record ({key})', self.syllables is not None),
+            'starting': ('Starting microphone…', False),
+            'recording': (f'■ Stop and check ({key})', True),
+            'checking': ('Checking…', False),
+        }[state]
+        self.record_button.config(text=text, state=NORMAL if enabled else DISABLED)
+        self.key_button.config(text=f'Record key: {key}')
+        self.hint.config(text=f'{key}: start / stop recording  ·  ← →: change line  ·  Enter: next line')
+
+        if state == 'unavailable' and message is not None:
+            self.reason = message
+        if message is None:
+            message, color = {
+                'loading': ('Loading speech models…', 'muted'),
+                'unavailable': (self.reason, 'muted'),
+                'ready': (f'Press {key}, then sing or read the line', 'muted'),
+                'starting': ('Starting microphone… wait', 'muted'),
+                'recording': ('● Recording', 'bad'),
+                'checking': ('Listening to your recording…', 'muted'),
+            }[state]
+            if state == 'ready' and self.syllables is None:
+                message = "This line can't be checked: its characters and jyutping don't pair up one to one"
+            elif state == 'ready' and self.checks is not None:
+                message, color = self.result
+        self.status.config(text=message, fg=C[color])
+
+    def show_line(self):
+        cn, en = self.cn_l[self.N], self.en_l[self.N]
+        self.position.config(text=f'Line {self.N + 1} / {self.total}')
+        self.bar.config(value=self.N + 1)
+        self.checks = None
+        self.cells = []
+        for w in self.line.winfo_children():
+            w.destroy()
+
+        bg = C['surface2']
+        try:
+            self.syllables = parse_line(cn, en)
+        except LyricsFormatError:
+            self.syllables = None
+            avail = self.app.winfo_width() - 72
+            Label(self.line, text=cn, bg=bg, font=font(22), wraplength=avail).pack()
+            Label(self.line, text=en, bg=bg, fg=C['muted'], font=font(14), wraplength=avail).pack()
+            return
+
+        # one cell per character, a new row when the next one wouldn't fit; spaces in the lyric stay as gaps
+        avail = self.app.winfo_width() - 72
+        syllable_width = tkfont.Font(font=font(self.SYLLABLE_FONT)).measure
+        char_width = tkfont.Font(font=font(self.CHAR_FONT)).measure('中')
+        syllables = iter(self.syllables)
+        row, used = None, 0
+        for c in cn:
+            if not CJK.fullmatch(c):
+                if c.isspace() and row is not None:
+                    Frame(row, bg=bg, width=18, height=1).pack(side=LEFT)
+                    used += 18
+                continue
+            s = next(syllables)
+            width = max(syllable_width(s.raw), char_width) + 14
+            if row is None or used + width > avail:
+                row = Frame(self.line, bg=bg)
+                row.pack()
+                used = 0
+            cell = Frame(row, bg=bg)
+            cell.pack(side=LEFT, padx=5, pady=2)
+            top = Frame(cell, bg=bg)
+            top.pack()
+            parts = [Label(top, text=part, bg=bg, font=font(self.SYLLABLE_FONT), padx=0, bd=0)
+                     for part in syllable_parts(s.raw)]
+            for part in parts:
+                part.pack(side=LEFT)
+            char = Label(cell, text=s.char, bg=bg, font=font(self.CHAR_FONT))
+            char.pack()
+            heard = Label(cell, text='', bg=bg, font=font(self.HEARD_FONT))
+            heard.pack()
+            self.cells.append((parts, char, heard))
+            used += width
+        self.paint()
+
+    def paint(self):
+        """Colour each cell from the last check; without one, everything is plain."""
+        hidden = not self.show_jyutping.get() and self.checks is None
+        for n, ((initial, final, tone), char, heard) in enumerate(self.cells):
+            check = self.checks[n] if self.checks else None
+            plain = C['surface2'] if hidden else C['fg']
+            colors = {'initial': plain, 'final': plain, 'char': C['fg'], 'heard': ''}
+            if check is not None and not check.flagged:
+                colors['initial'] = colors['final'] = C['good']
+            elif check is not None:
+                mark = C['warn'] if check.lazy else C['bad']
+                wrong = {'initial': ['initial'], 'final': ['final']}.get(check.verdict.value, ['initial', 'final'])
+                # nothing to colour when the wrong part is empty (zero initial) or the token is kept whole
+                if not all(part.cget('text') for part in (initial, final)):
+                    wrong = ['initial', 'final']
+                colors['initial'] = colors['final'] = C['good']
+                for part in wrong:
+                    colors[part] = mark
+                colors['char'] = mark
+                colors['heard'] = check.heard or '—'
+                heard.config(fg=mark)
+            initial.config(fg=colors['initial'])
+            final.config(fg=colors['final'])
+            tone.config(fg=C['surface2'] if hidden else C['muted'])
+            char.config(fg=colors['char'])
+            heard.config(text=colors['heard'])
+
+    def show_session(self):
+        self.t2.config(state=NORMAL)
+        self.t2.delete('1.0', END)
+        for word, (pinyin, n, tag) in self.session.items():
+            self.t2.insert(END, f'{word}: ')
+            self.t2.insert(END, pinyin, tag)
+            self.t2.insert(END, (f' ×{n}' if n > 1 else '') + '\t')
+        self.t2.config(state=DISABLED)
+
+    # --------------------------------------------------------------
+    #  Keys and moving between lines
+    # --------------------------------------------------------------
+
+    def on_key(self, e):
+        if isinstance(e.state, int) and e.state & 0x000C:      # Control or Command: a shortcut, not ours
+            return None
+        key = e.keysym.lower() if len(e.keysym) == 1 else e.keysym
+        # A held key repeats its press event. The entry expires in case the release went to
+        # another window (a system dialog) and never arrived here.
+        now = time.monotonic()
+        repeat = now - self.held.get(e.keysym, -1) < 1
+        self.held[e.keysym] = now
+        if repeat:
+            return 'break'
+
+        if self.capturing:
+            self.capturing = False
+            if key in self.RESERVED_KEYS:
+                self.set_state(self.state, None if key == 'Escape' else f'{key_name(key)} is used on this page; the record key is unchanged')
+            else:
+                self.app.settings['record_key'] = key
+                save_settings(self.app.settings)
+                self.set_state(self.state, f'Record key set to {key_name(key)}')
+            return 'break'
+
+        if key == self.record_key:
+            self.toggle()
+        elif key == 'Left':
+            self.move(-1)
+        elif key in ('Right', 'Return'):
+            self.move(1)
+        else:
+            return None
+        return 'break'
+
+    def capture_key(self):
+        if self.state in ('ready', 'unavailable', 'loading'):
+            self.capturing = True
+            self.status.config(text='Press the key that should start and stop recording  ·  Esc to cancel', fg=C['accent'])
+
+    def move(self, step):
+        if self.state not in ('ready', 'unavailable', 'loading'):
+            return
+        if not 0 <= self.N + step < self.total:
+            if step > 0 and self.state == 'ready':
+                self.status.config(text='🎉 You reached the end of the song', fg=C['good'])
+            return
+        self.N += step
+        self.app.history.set_position(self.song, self.N)
+        self.show_line()
+        self.set_state(self.state)
+
+    # --------------------------------------------------------------
+    #  Record and check
+    # --------------------------------------------------------------
+
+    def toggle(self):
+        """The record key and the record button: start a recording, or stop it and check."""
+        now = time.monotonic()
+        if now - self.last_toggle < 0.4:        # a focused button fires on Space as well
+            return
+        self.last_toggle = now
+        if self.state == 'ready' and self.syllables is not None:
+            self.start_recording()
+        elif self.state == 'recording':
+            self.stop_recording()
+
+    def start_recording(self):
+        try:
+            self.recorder.start()
+        except Exception as e:
+            traceback.print_exc()
+            self.set_state('ready', f'Could not open the microphone: {e}', 'bad')
+            return
+        self.checks = None
+        self.paint()
+        self.set_state('starting')
+        self.started_at = time.monotonic()
+        self.tick()
+
+    def tick(self):
+        """While recording: wait for the microphone, then show the level and the time."""
+        if self.closed or self.state not in ('starting', 'recording'):
+            return
+        if self.state == 'starting':
+            if self.recorder.started:
+                self.set_state('recording')
+            elif time.monotonic() - self.started_at > self.START_TIMEOUT:
+                self.recorder.stop()
+                self.set_state('ready', 'The microphone did not start. Check the input device in System Settings → Sound', 'bad')
+                return
+        if self.state == 'recording':
+            seconds = self.recorder.seconds
+            self.meter.config(value=min(100, self.recorder.level ** 0.5 * 100))
+            self.status.config(text=f'● Recording  {seconds:.1f} s  ·  sing or read the line, then press {key_name(self.record_key)}')
+            if seconds >= MAX_SECONDS:
+                self.stop_recording()
+                return
+        self.after(50, self.tick)
+
+    def stop_recording(self):
+        audio = prepare(self.recorder.stop())
+        self.meter.config(value=0)
+        if audio is None:
+            self.set_state('ready', 'No voice was recorded. If this keeps happening, allow the microphone in '
+                                    'System Settings → Privacy & Security → Microphone', 'bad')
+            return
+        self.set_state('checking')
+        syllables = self.syllables
+        self.run_async(lambda: self.app.checker.check(syllables, audio), self.on_checked)
+
+    def on_checked(self, ok, value):
+        if not ok:
+            self.set_state('ready', f'The check failed: {value}', 'bad')
+            return
+
+        self.checks = value
+        self.paint()
+        self.app.history.record_line(self.song, value)
+        for c in value:
+            if c.flagged:
+                entry = self.session.setdefault(c.reference.char, [c.reference.raw, 0, 'warn'])
+                entry[1] += 1
+                if not c.lazy:
+                    entry[2] = 'bad'
+        self.show_session()
+
+        lazy = sum(c.lazy for c in value)
+        off = sum(c.flagged for c in value) - lazy
+        if off or lazy:
+            parts = ([f'{off} sounded different'] if off else []) + \
+                    ([f'{lazy} lazy sound{"s" if lazy != 1 else ""}'] if lazy else [])
+            self.result = (f'{"✗" if off else "~"} {" · ".join(parts)}  ·  Enter for next line',
+                           'bad' if off else 'warn')
+        else:
+            self.result = ('✓ Sounds right  ·  Enter for next line', 'good')
+        self.set_state('ready')
 
 
 # ------------------------------------------------------------------
@@ -1377,6 +1840,9 @@ class App(Tk):
         center_window(self)
 
         self.progress = Progress()
+        self.history = History()
+        self.settings = load_settings()
+        self.checker = None             # pronunciation models, loaded when first needed
         self.song_view = {}
         self.word_view = {}
         self.session_view = {}

@@ -10,16 +10,16 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/XimeCraft/CantoneseSongsLearner/releases/latest/download/LearningCantonese.dmg">
+  <a href="https://github.com/XimeCraft/CantoneseSongsLearner/releases/download/v1.1/LearningCantonese.dmg">
     <img src="https://img.shields.io/badge/下载-Apple%20芯片%20(M1–M4)-2B57B7?style=for-the-badge&logo=apple&logoColor=white" alt="下载 Apple 芯片版">
   </a>
-  <a href="https://github.com/XimeCraft/CantoneseSongsLearner/releases/latest/download/LearningCantonese-Intel.dmg">
+  <a href="https://github.com/XimeCraft/CantoneseSongsLearner/releases/download/v1.1/LearningCantonese-Intel.dmg">
     <img src="https://img.shields.io/badge/下载-Intel%20芯片-555555?style=for-the-badge&logo=apple&logoColor=white" alt="下载 Intel 版">
   </a>
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/github/v/release/XimeCraft/CantoneseSongsLearner?label=release" alt="最新版本">
+  <img src="https://img.shields.io/badge/version-1.1%20beta-B26A00" alt="1.1 测试版">
   <img src="https://img.shields.io/github/downloads/XimeCraft/CantoneseSongsLearner/total?label=downloads" alt="下载次数">
   <img src="https://img.shields.io/badge/macOS-10.15%2B%20·%20Apple%20Silicon%20%26%20Intel-333333?logo=apple&logoColor=white" alt="macOS 10.15+，Apple 芯片和 Intel">
   <img src="https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white" alt="Python 3.12">
@@ -28,6 +28,14 @@
 <p align="center">中文 · <a href="README.en.md">English</a></p>
 
 ![练习界面：输入一行歌词的粤拼，错的字用绿色标出正确读音](docs/screenshots/practice.png)
+
+> **这是 1.1 测试版分支**，比 1.0 多了咬字练习（Pronunciation）：录下自己唱或念的一行歌词，逐字标出声母或韵母可能不准的字。想要稳定版请用 [1.0](https://github.com/XimeCraft/CantoneseSongsLearner/releases/tag/v1.0)。
+>
+> 已知问题：
+> - **误报偏多。** 唱歌、带伴奏的声音尤其明显，播放原唱也会有字被标错。语音模型只在说话的录音上验证过，没有验证过唱歌，结果只能参考。
+> - 录音或检查时，界面有时会卡住。
+> - 语音模型（约 740 MB）不在安装包里，目前也没有提供下载。没有模型时咬字练习不能用，其他功能正常。
+> - 咬字练习需要 macOS 13.4 或更新的系统。
 
 ## 为什么用歌来学
 
@@ -53,8 +61,8 @@
 
 | 你的 Mac | 下载 |
 |---|---|
-| Apple 芯片（M1、M2、M3、M4…） | **[LearningCantonese.dmg](https://github.com/XimeCraft/CantoneseSongsLearner/releases/latest/download/LearningCantonese.dmg)** |
-| Intel 芯片（处理器一栏写着 Intel），macOS 10.15 及以上 | **[LearningCantonese-Intel.dmg](https://github.com/XimeCraft/CantoneseSongsLearner/releases/latest/download/LearningCantonese-Intel.dmg)** |
+| Apple 芯片（M1、M2、M3、M4…） | **[LearningCantonese.dmg](https://github.com/XimeCraft/CantoneseSongsLearner/releases/download/v1.1/LearningCantonese.dmg)** |
+| Intel 芯片（处理器一栏写着 Intel），macOS 10.15 及以上 | **[LearningCantonese-Intel.dmg](https://github.com/XimeCraft/CantoneseSongsLearner/releases/download/v1.1/LearningCantonese-Intel.dmg)** |
 
 Intel 版也能在 Apple 芯片的 Mac 上通过 Rosetta 运行，但会慢一些，M 系列请下载第一个。
 
@@ -236,8 +244,10 @@ ln -s "$PY_LIB/tcl8.6" "$PY_LIB/tk8.6" .venv/lib/
 
 ```bash
 ./make_dmg.sh && ./make_dmg.sh intel
-gh release create v1.1 dist/LearningCantonese.dmg dist/LearningCantonese-Intel.dmg --title "v1.1" --notes "更新说明"
+gh release create v1.1 dist/LearningCantonese.dmg dist/LearningCantonese-Intel.dmg --prerelease --target v1.1-pronunciation --title "v1.1" --notes "更新说明"
 ```
+
+1.1 要带 `--prerelease` 发布：main 分支的下载链接指向 latest，预发布版本不会成为 latest，那些链接就一直是 1.0。
 
 项目结构：
 
@@ -248,6 +258,7 @@ learnCantonese.py    读歌词、生词本读写、在线下载歌词
 jyutping.py          粤拼声母 / 韵母拆分，按 LSHK 表顺序排序
 theme.py             深浅色配色、字体、按钮
 utils.py             窗口居中、菜单栏
+speech/              咬字检查：录音、两个语音模型（onnxruntime）、逐字判定、记录
 packaged_app.py      DMG 版入口：把数据目录指向 ~/Library/Application Support
 data/songs/*.txt     歌词（中文 + 带声调粤拼）
 data/songs info.csv  Search Online 用的歌名索引

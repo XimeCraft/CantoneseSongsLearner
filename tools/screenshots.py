@@ -53,7 +53,7 @@ def main():
     work = tempfile.mkdtemp(prefix='learning-cantonese-shots-')
     for name in ('data', 'assets'):
         shutil.copytree(os.path.join(PROJECT, name), os.path.join(work, name),
-                        ignore=shutil.ignore_patterns('.DS_Store', 'new words copy.json'))
+                        ignore=shutil.ignore_patterns('.DS_Store', 'new words copy.json', 'models'))
     os.chdir(work)
     sys.path.insert(0, PROJECT)
     import app as A

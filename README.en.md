@@ -10,16 +10,16 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/XimeCraft/CantoneseSongsLearner/releases/latest/download/LearningCantonese.dmg">
+  <a href="https://github.com/XimeCraft/CantoneseSongsLearner/releases/download/v1.1/LearningCantonese.dmg">
     <img src="https://img.shields.io/badge/Download-Apple%20Silicon%20(M1–M4)-2B57B7?style=for-the-badge&logo=apple&logoColor=white" alt="Download for Apple Silicon">
   </a>
-  <a href="https://github.com/XimeCraft/CantoneseSongsLearner/releases/latest/download/LearningCantonese-Intel.dmg">
+  <a href="https://github.com/XimeCraft/CantoneseSongsLearner/releases/download/v1.1/LearningCantonese-Intel.dmg">
     <img src="https://img.shields.io/badge/Download-Intel-555555?style=for-the-badge&logo=apple&logoColor=white" alt="Download for Intel">
   </a>
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/github/v/release/XimeCraft/CantoneseSongsLearner?label=release" alt="Latest release">
+  <img src="https://img.shields.io/badge/version-1.1%20beta-B26A00" alt="1.1 beta">
   <img src="https://img.shields.io/github/downloads/XimeCraft/CantoneseSongsLearner/total?label=downloads" alt="Downloads">
   <img src="https://img.shields.io/badge/macOS-10.15%2B%20·%20Apple%20Silicon%20%26%20Intel-333333?logo=apple&logoColor=white" alt="macOS 10.15+, Apple Silicon and Intel">
   <img src="https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white" alt="Python 3.12">
@@ -28,6 +28,14 @@
 <p align="center"><a href="README.md">中文</a> · English</p>
 
 ![Practice page: type the Jyutping of a lyric line, wrong syllables show the answer in green](docs/screenshots/practice.png)
+
+> **This is the 1.1 beta branch.** It adds a Pronunciation page to 1.0: record yourself singing or reading a lyric line, and characters whose initial or final may be off are marked. For the stable version, use [1.0](https://github.com/XimeCraft/CantoneseSongsLearner/releases/tag/v1.0).
+>
+> Known issues:
+> - **Many false alarms**, above all with singing and backing music: even the original recording of a song gets characters marked. The models have been validated on speech only, not on singing, so treat the result as a hint.
+> - The window sometimes freezes while recording or checking.
+> - The speech models (about 740 MB) are not in the installer and can't be downloaded yet. Without them the Pronunciation page doesn't work; everything else does.
+> - The Pronunciation page needs macOS 13.4 or later.
 
 ## Why learn with songs
 
@@ -53,8 +61,8 @@ Pick the download for your Mac's chip (Apple menu → About This Mac, look at "C
 
 | Your Mac | Download |
 |---|---|
-| Apple silicon (M1, M2, M3, M4…) | **[LearningCantonese.dmg](https://github.com/XimeCraft/CantoneseSongsLearner/releases/latest/download/LearningCantonese.dmg)** |
-| Intel (the Processor line says Intel), macOS 10.15 or later | **[LearningCantonese-Intel.dmg](https://github.com/XimeCraft/CantoneseSongsLearner/releases/latest/download/LearningCantonese-Intel.dmg)** |
+| Apple silicon (M1, M2, M3, M4…) | **[LearningCantonese.dmg](https://github.com/XimeCraft/CantoneseSongsLearner/releases/download/v1.1/LearningCantonese.dmg)** |
+| Intel (the Processor line says Intel), macOS 10.15 or later | **[LearningCantonese-Intel.dmg](https://github.com/XimeCraft/CantoneseSongsLearner/releases/download/v1.1/LearningCantonese-Intel.dmg)** |
 
 The Intel build also runs on Apple silicon through Rosetta, but more slowly, so M-series Macs should take the first one.
 
@@ -236,8 +244,10 @@ Publishing a release:
 
 ```bash
 ./make_dmg.sh && ./make_dmg.sh intel
-gh release create v1.1 dist/LearningCantonese.dmg dist/LearningCantonese-Intel.dmg --title "v1.1" --notes "What changed"
+gh release create v1.1 dist/LearningCantonese.dmg dist/LearningCantonese-Intel.dmg --prerelease --target v1.1-pronunciation --title "v1.1" --notes "What changed"
 ```
+
+Publish 1.1 with `--prerelease`: the download links on main point at the latest release, and a pre-release never becomes the latest, so those links stay on 1.0.
 
 Project layout:
 
@@ -248,6 +258,7 @@ learnCantonese.py    Reads lyrics, reads/writes the word book, downloads lyrics
 jyutping.py          Splits Jyutping syllables into initial and final, LSHK table order
 theme.py             Light/dark palette, fonts, buttons
 utils.py             Window centering, menu bar
+speech/              Pronunciation check: recording, two speech models (onnxruntime), per-character verdicts, history
 packaged_app.py      Entry point of the DMG app: points the data folder at ~/Library/Application Support
 data/songs/*.txt     Lyrics (Chinese + Jyutping with tones)
 data/songs info.csv  Song index used by Search Online

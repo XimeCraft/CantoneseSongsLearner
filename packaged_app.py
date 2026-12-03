@@ -23,7 +23,39 @@ def use_user_data():
     os.chdir(USER_DIR)
 
 
+def check_speech():
+    """Load the pronunciation check without opening a window and report to the terminal.
+
+        "/Applications/Learning Cantonese.app/Contents/MacOS/Learning Cantonese" --check-speech
+
+    Shows whether this build's speech libraries load on this Mac and whether the models are in place.
+    """
+    import platform
+
+    import numpy as np
+    import onnxruntime
+    import sounddevice
+
+    from app import MODEL_DIR
+    from speech.checker import Checker, missing_files
+    from speech.lyrics import parse_line
+
+    print(f'{platform.machine()}, macOS {platform.mac_ver()[0]}, onnxruntime {onnxruntime.__version__}, '
+          f'{sounddevice.get_portaudio_version()[1]}')
+    missing = missing_files(MODEL_DIR)
+    if missing:
+        print(f'libraries load; models missing in {os.path.abspath(MODEL_DIR)}: {", ".join(missing)}')
+        return
+    checks = Checker(MODEL_DIR).check(parse_line('你好', 'nei5 hou2'), np.zeros(16000, dtype=np.float32))
+    print(f'models load and run: {len(checks)} characters judged')
+
+
 if __name__ == '__main__':
+    if '--check-speech' in sys.argv:
+        use_user_data()
+        check_speech()
+        sys.exit()
+
     os.makedirs(os.path.dirname(LOG), exist_ok=True)
     sys.stdout = sys.stderr = open(LOG, 'a', buffering=1, encoding='utf-8')
     use_user_data()

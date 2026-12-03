@@ -7,3 +7,6 @@ dist/
 data/new words.json
 data/new words copy.json
 data/progress.json
+data/pronunciation.json
+data/settings.json
+data/models/

@@ -41,9 +41,11 @@ cat > "$APP/Contents/Info.plist" <<EOF
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>
-    <string>1.0</string>
+    <string>1.1</string>
     <key>NSHighResolutionCapable</key>
     <true/>
+    <key>NSMicrophoneUsageDescription</key>
+    <string>Learning Cantonese records your voice to check your pronunciation. Recordings stay on this Mac and are not saved.</string>
 </dict>
 </plist>
 EOF

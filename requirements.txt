@@ -3,3 +3,10 @@ pandas
 pinyin
 requests
 tkmacosx
+# pronunciation check
+numpy
+# 1.23.2 is the last onnxruntime with wheels for Intel Macs; the same version on both chips keeps results identical
+onnxruntime==1.23.2
+opencc-python-reimplemented
+sounddevice
+tojyutping
