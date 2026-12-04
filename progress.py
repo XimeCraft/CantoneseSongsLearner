@@ -16,6 +16,36 @@ def new_word_state():
     return {'box': 0, 'due': None, 'reviews': 0, 'correct': 0}
 
 
+# The flashcard rules on one state dict, shared by dictation (below) and pronunciation (speech/history.py)
+
+def state_is_due(state, today=None):
+    today = today or date.today()
+    return state['box'] == 0 or state['due'] is None or state['due'] <= today.isoformat()
+
+
+def review_state(state, correct, today=None):
+    today = today or date.today()
+    state['reviews'] += 1
+
+    if correct:
+        state['correct'] += 1
+        state['box'] = min(state['box'] + 1, MAX_BOX)
+        state['due'] = (today + timedelta(days=INTERVALS[state['box']])).isoformat()
+    else:
+        state['box'] = 1
+        state['due'] = today.isoformat()
+
+
+def demote_state(state, today=None):
+    """Got it wrong while practising a song: review it again today. Returns whether anything changed."""
+    due = (today or date.today()).isoformat()
+    if state['box'] > 1 or (state['box'] == 1 and (state['due'] or '') > due):
+        state['box'] = 1
+        state['due'] = due
+        return True
+    return False
+
+
 class Progress:
     """Practice statistics per song and flashcard state per word, saved as JSON.
 
@@ -124,34 +154,16 @@ class Progress:
         return self.data['words'].get(word, new_word_state())
 
     def is_due(self, word, today=None):
-        today = today or date.today()
-        state = self.word_state(word)
-        return state['box'] == 0 or state['due'] is None or state['due'] <= today.isoformat()
+        return state_is_due(self.word_state(word), today)
 
     def review(self, word, correct, today=None):
-        today = today or date.today()
-        state = self.data['words'].setdefault(word, new_word_state())
-        state['reviews'] += 1
-
-        if correct:
-            state['correct'] += 1
-            state['box'] = min(state['box'] + 1, MAX_BOX)
-            state['due'] = (today + timedelta(days=INTERVALS[state['box']])).isoformat()
-        else:
-            state['box'] = 1
-            state['due'] = today.isoformat()
-
+        review_state(self.data['words'].setdefault(word, new_word_state()), correct, today)
         self.save()
 
     def demote(self, word, today=None):
         """Got the word wrong again while practising a song: review it again today."""
         state = self.data['words'].get(word)
-        if state is None:
-            return
-        due = (today or date.today()).isoformat()
-        if state['box'] > 1 or (state['box'] == 1 and (state['due'] or '') > due):
-            state['box'] = 1
-            state['due'] = due
+        if state is not None and demote_state(state, today):
             self.save()
 
     def order_words(self, new_w):

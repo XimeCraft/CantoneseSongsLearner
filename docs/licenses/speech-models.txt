@@ -1,0 +1,21 @@
+Speech models of the pronunciation check
+========================================
+
+The app for Apple Silicon contains two speech models made by others. Both are licensed under the
+Apache License, Version 2.0 (full text in Apache-2.0.txt next to this file).
+
+ctcchar.onnx, ctcchar.json
+    From:      ctl/wav2vec2-large-xlsr-cantonese
+               https://huggingface.co/ctl/wav2vec2-large-xlsr-cantonese
+    Based on:  facebook/wav2vec2-large-xlsr-53, fine-tuned on Common Voice
+
+whisperjp_encoder.onnx, whisperjp_decoder.onnx, whisperjp.json, whisperjp_mel.npy
+    From:      AlienKevin/whisper-small-jyutping-without-tones-all
+               https://huggingface.co/AlienKevin/whisper-small-jyutping-without-tones-all
+    Based on:  openai/whisper-small, fine-tuned on Common Voice and MDCC
+
+Changes made for this app: both models were converted from PyTorch to ONNX and their weights quantized
+to 8-bit integers. The encoder and decoder of the second model were also changed to accept audio of any
+length instead of exactly 30 seconds (tools/shorten_whisper.py). Neither model was trained further.
+
+The authors of the models are not connected with this app and do not endorse it.

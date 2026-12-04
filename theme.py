@@ -96,8 +96,9 @@ def apply(root):
                     arrowcolor=C['muted'], bordercolor=C['bg'], relief='flat')
     style.configure('Horizontal.TProgressbar', background=C['accent'], troughcolor=C['surface'],
                     bordercolor=C['surface'], lightcolor=C['accent'], darkcolor=C['accent'])
-    style.configure('TCheckbutton', background=C['bg'], foreground=C['fg'], font=font(13))
-    style.map('TCheckbutton', background=[('active', C['bg'])])
+    for name in ('TCheckbutton', 'TRadiobutton'):
+        style.configure(name, background=C['bg'], foreground=C['fg'], font=font(13))
+        style.map(name, background=[('active', C['bg'])])
     style.configure('TCombobox', fieldbackground=C['surface'], background=C['surface2'],
                     foreground=C['fg'], arrowcolor=C['muted'], bordercolor=C['surface2'],
                     lightcolor=C['surface'], darkcolor=C['surface'], padding=(8, 4))

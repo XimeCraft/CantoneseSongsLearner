@@ -4,7 +4,8 @@
 #   ./make_dmg.sh intel    dist/LearningCantonese-Intel.dmg  Intel; built with an x86_64 Python under Rosetta
 # It uses its own build/ environment, so .venv, data/ and the app from make_app.sh are left alone.
 # Only the songs and the song index are bundled, never the word book or practice progress.
-# The speech models for the pronunciation check (about 740 MB) are not bundled either.
+# The Apple Silicon copy also has the speech models of the pronunciation check from data/models/ (about
+# 740 MB). The Intel copy has none: the check takes about 3 s per line there and was never run on a real one.
 set -euo pipefail
 
 PROJECT="$(cd "$(dirname "$0")" && pwd)"
@@ -14,7 +15,8 @@ VERSION=1.1
 case "${1:-arm}" in
     arm)
         BUILD="$PROJECT/build"; DMG_NAME=LearningCantonese.dmg
-        PYTHON=3.12; RUN=(); PLATFORM=() ;;
+        PYTHON=3.12; RUN=(); PLATFORM=()
+        MODELS="$PROJECT/data/models/pronunciation" ;;
     intel)
         # Rosetta runs the x86_64 Python, pip picks x86_64 wheels and PyInstaller builds an x86_64 app
         arch -x86_64 /usr/bin/true 2>/dev/null || { echo "Rosetta is needed: softwareupdate --install-rosetta" >&2; exit 1; }
@@ -42,6 +44,14 @@ fi
 export PYINSTALLER_CONFIG_DIR="$BUILD/pyinstaller-cache"
 
 cd "$PROJECT"
+BUNDLE_MODELS=()
+if [ -n "${MODELS:-}" ]; then
+    for f in ctcchar.onnx ctcchar.json whisperjp_encoder.onnx whisperjp_decoder.onnx whisperjp.json whisperjp_mel.npy; do
+        [ -f "$MODELS/$f" ] || { echo "Speech model missing: $MODELS/$f" >&2; exit 1; }
+        BUNDLE_MODELS+=(--add-data "$MODELS/$f:models/pronunciation")
+    done
+    BUNDLE_MODELS+=(--add-data "$PROJECT/docs/licenses:models/licenses")
+fi
 rm -rf "$BUILD/pyinstaller" "$DMG"
 mkdir -p "$BUILD" "$DIST"
 
@@ -70,6 +80,7 @@ ${RUN[@]+"${RUN[@]}"} "$VENV/bin/pyinstaller" --noconfirm --clean --windowed \
     --collect-data ToJyutping \
     --add-data "$PROJECT/data/songs:seed/data/songs" \
     --add-data "$PROJECT/data/songs info.csv:seed/data" \
+    ${BUNDLE_MODELS[@]+"${BUNDLE_MODELS[@]}"} \
     --distpath "$BUILD/pyinstaller/dist" \
     --workpath "$BUILD/pyinstaller/work" \
     --specpath "$BUILD/pyinstaller" \
@@ -82,6 +93,12 @@ plutil -insert NSMicrophoneUsageDescription \
     -string "Learning Cantonese records your voice to check your pronunciation. Recordings stay on this Mac and are not saved." \
     "$APP/Contents/Info.plist"
 plutil -replace CFBundleShortVersionString -string "$VERSION" "$APP/Contents/Info.plist"
+# that question in the user's language; en.lproj too, or macOS would show the Chinese one to everybody
+mkdir -p "$APP/Contents/Resources/en.lproj" "$APP/Contents/Resources/zh-Hans.lproj"
+plutil -extract NSMicrophoneUsageDescription raw -o - "$APP/Contents/Info.plist" |
+    sed 's/.*/"NSMicrophoneUsageDescription" = "&";/' > "$APP/Contents/Resources/en.lproj/InfoPlist.strings"
+echo '"NSMicrophoneUsageDescription" = "录音用于评测粤语发音，仅在本机处理，不会保存。";' \
+    > "$APP/Contents/Resources/zh-Hans.lproj/InfoPlist.strings"
 codesign --force --deep --sign - "$APP"
 
 STAGE="$BUILD/pyinstaller/stage"
@@ -97,14 +114,25 @@ cat > "$STAGE/首次打开必读.txt" <<'TXT'
 3. 点 Learning Cantonese 旁边的“仍要打开”，再输入开机密码确认。
 之后就可以正常打开了。
 
-咬字练习（Pronunciation）：第一次录音时 macOS 会问是否允许使用麦克风，请点“允许”。
-如果点了“不允许”，到“系统设置 → 隐私与安全性 → 麦克风”里打开。
-录音只在本机检查，不会保存，也不会上传。
-咬字练习需要 macOS 13.4 或更新的系统；更旧的系统上其他功能不受影响。
-
 你的生词和练习记录保存在：
 ~/Library/Application Support/Learning Cantonese/
+
+界面语言：点首页右上角的“设置 / Settings”，可以切换中文和 English。
 TXT
+if [ -n "${MODELS:-}" ]; then
+    cat >> "$STAGE/首次打开必读.txt" <<'TXT'
+
+发音练习：第一次录音时 macOS 会询问是否允许使用麦克风，请点“允许”。
+如果点了“不允许”，到“系统设置 → 隐私与安全性 → 麦克风”里打开。
+录音只在本机评测，不会保存，也不会上传，没有网络也能使用。
+发音练习需要 macOS 13.4 或更新的系统；更旧的系统上其他功能不受影响。
+
+发音评测使用的两个语音模型来自 ctl/wav2vec2-large-xlsr-cantonese 和
+AlienKevin/whisper-small-jyutping-without-tones-all，均以 Apache License 2.0 授权，
+出处和许可证全文见“语音模型许可证”文件夹。
+TXT
+    cp -R "$PROJECT/docs/licenses" "$STAGE/语音模型许可证"
+fi
 
 hdiutil create -quiet -volname "$NAME" -srcfolder "$STAGE" -format UDZO -ov "$DMG"
 echo "Built: $DMG ($(file -b "$STAGE/$NAME.app/Contents/MacOS/$NAME" | grep -o 'arm64\|x86_64'))"

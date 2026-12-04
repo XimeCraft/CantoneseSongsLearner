@@ -16,7 +16,7 @@ from pathlib import Path
 import numpy as np
 import onnxruntime as ort
 
-from speech.common import check_audio
+from speech.common import check_audio, shrink_after_run
 
 
 @dataclass
@@ -52,7 +52,7 @@ def transcribe(w: LoadedOnnxCTC, audio: np.ndarray, sample_rate: int) -> str:
     # Same as Wav2Vec2FeatureExtractor with do_normalize: zero mean, unit variance.
     x = audio.astype(np.float32)
     x = (x - x.mean()) / np.sqrt(x.var() + 1e-7)
-    logits = w.session.run(["logits"], {"input_values": x[None, :]})[0][0]
+    logits = w.session.run(["logits"], {"input_values": x[None, :]}, shrink_after_run())[0][0]
     return _collapse(logits.argmax(axis=-1).tolist(), w)
 
 

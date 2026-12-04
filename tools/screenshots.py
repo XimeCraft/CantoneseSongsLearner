@@ -1,4 +1,5 @@
-"""Render the README screenshots into docs/screenshots/ (run from the project folder).
+"""Render the README screenshots into docs/screenshots/, the Chinese ones into docs/screenshots/zh/
+(run from the project folder).
 
     uv run --python 3.12 --with-requirements requirements.txt --with pyobjc-framework-Cocoa tools/screenshots.py
 
@@ -7,6 +8,7 @@ so no screen-recording permission is needed. It works on a copy of data/ in a te
 your word book and practice progress are never touched. The screenshots follow the system's
 light or dark appearance.
 """
+import json
 import os
 import shutil
 import sys
@@ -15,6 +17,7 @@ import time
 
 PROJECT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(PROJECT, 'docs', 'screenshots')
+FOLDERS = {'en': '', 'zh': 'zh'}        # language of the interface -> folder in OUT
 SONG = '一生中最爱'
 TITLE = 'Learning Cantonese'
 
@@ -49,12 +52,18 @@ def render(path):
     rep.representationUsingType_properties_(PNG, None).writeToFile_atomically_(path, True)
 
 
-def main():
+def main(language):
+    out = os.path.join(OUT, FOLDERS[language])
     work = tempfile.mkdtemp(prefix='learning-cantonese-shots-')
     for name in ('data', 'assets'):
         shutil.copytree(os.path.join(PROJECT, name), os.path.join(work, name),
-                        ignore=shutil.ignore_patterns('.DS_Store', 'new words copy.json', 'models'))
+                        ignore=shutil.ignore_patterns('.DS_Store', 'new words copy.json', 'models', 'settings.json'))
+    models = os.path.join(PROJECT, 'data', 'models')
+    if os.path.exists(models):
+        os.symlink(models, os.path.join(work, 'data', 'models'))
     os.chdir(work)
+    with open('data/settings.json', 'w', encoding='utf-8') as f:
+        json.dump({'language': language}, f)
     sys.path.insert(0, PROJECT)
     import app as A
 
@@ -75,13 +84,13 @@ def main():
         win.toggleTabBar_(None)
         settle(8)
 
-    os.makedirs(OUT, exist_ok=True)
+    os.makedirs(out, exist_ok=True)
 
     def shoot(name):
         NSApplication.sharedApplication().activateIgnoringOtherApps_(True)     # active title bar
         settle()
-        render(os.path.join(OUT, f'{name}.png'))
-        print('wrote', os.path.relpath(os.path.join(OUT, f'{name}.png'), PROJECT))
+        render(os.path.join(out, f'{name}.png'))
+        print('wrote', os.path.relpath(os.path.join(out, f'{name}.png'), PROJECT))
 
     # song table
     root.show(A.SongsPage)
@@ -140,8 +149,10 @@ def main():
     shoot('home')
 
     root.destroy()
+    os.chdir(PROJECT)
     shutil.rmtree(work, ignore_errors=True)
 
 
 if __name__ == '__main__':
-    main()
+    for language in FOLDERS:
+        main(language)
