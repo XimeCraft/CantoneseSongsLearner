@@ -5,17 +5,8 @@
 <h1 align="center">Learning Cantonese · 粤语歌学习</h1>
 
 <p align="center">
-  <b>Learn Jyutping with the Cantonese songs you love.</b><br>
+  <b>Learn to pronounce every character of Cantonese song lyrics.</b><br>
   Type the Jyutping of each lyric line, let your mistakes build a word book, then review them with spaced-repetition flashcards.
-</p>
-
-<p align="center">
-  <a href="https://github.com/XimeCraft/CantoneseSongsLearner/releases/latest/download/LearningCantonese.dmg">
-    <img src="https://img.shields.io/badge/Download-Apple%20Silicon%20(M1–M4)-2B57B7?style=for-the-badge&logo=apple&logoColor=white" alt="Download for Apple Silicon">
-  </a>
-  <a href="https://github.com/XimeCraft/CantoneseSongsLearner/releases/latest/download/LearningCantonese-Intel.dmg">
-    <img src="https://img.shields.io/badge/Download-Intel-555555?style=for-the-badge&logo=apple&logoColor=white" alt="Download for Intel">
-  </a>
 </p>
 
 <p align="center">
@@ -27,11 +18,26 @@
 
 <p align="center"><a href="README.md">中文</a> · English</p>
 
+This app does one thing: it helps you pronounce the lyrics of Cantonese songs. It is not a Cantonese course and teaches no vocabulary, grammar or conversation.
+
+## Two versions, pick one
+
+**Jyutping Pronunciation already contains everything in Jyutping Dictation.** If you don't need the pronunciation part and don't want such a large app, the small Jyutping Dictation is all you need.
+
+| Name | Version | What it is | Download |
+|---|---|---|---|
+| **Jyutping Dictation** | 1.0 stable<br>manual: this page | Type the Jyutping of each character in the lyrics, collect your mistakes in a word book and review them on a schedule. English interface. | **[Apple Silicon](https://github.com/XimeCraft/CantoneseSongsLearner/releases/latest/download/LearningCantonese.dmg)** (37&nbsp;MB)<br>**[Intel](https://github.com/XimeCraft/CantoneseSongsLearner/releases/latest/download/LearningCantonese-Intel.dmg)** (51&nbsp;MB) |
+| **Jyutping Pronunciation** | 1.1 beta<br>[manual](https://github.com/XimeCraft/CantoneseSongsLearner/blob/v1.1-pronunciation/README.en.md) | Record yourself singing or reading the lyrics and have the initial and final of each character checked, with spoken examples, playback and review. Includes Jyutping Dictation. English and Chinese interface. | **[Apple Silicon](https://github.com/XimeCraft/CantoneseSongsLearner/releases/download/v1.1/LearningCantonese.dmg)** (626&nbsp;MB)<br>no Intel version yet |
+
+Jyutping Pronunciation is larger because it contains the speech models that check your pronunciation. On your Mac both versions are the same app: the one installed last replaces the other, and your word book and practice records are kept.
+
+Below is the manual of **Jyutping Dictation 1.0**.
+
 ![Practice page: type the Jyutping of a lyric line, wrong syllables show the answer in green](docs/screenshots/practice.png)
 
-## Why learn with songs
+## What it does for you
 
-- **The melody is already in your head.** You can hum these songs already. What's missing is matching each character to its sound and spelling. Typing Jyutping along with the lyrics makes that stick, and it never gets boring.
+- **Only the pronunciation of lyrics.** You can hum these songs already. What's missing is how each character is pronounced. Typing the Jyutping while looking at the lyrics matches the characters to their sounds.
 - **Instant feedback.** Press Enter after each line and every wrong or missing syllable is shown with the correct reading in green.
 - **Mistakes collect themselves.** Every character you get wrong goes into the word book with the song it came from and how often you missed it. Filter by initial, final or tone to work on your weak spots.
 - **Review on a schedule.** Flashcards use Leitner boxes to space out reviews. The home page tells you how many words are due today.

@@ -5,17 +5,8 @@
 <h1 align="center">Learning Cantonese · 粤语歌学习</h1>
 
 <p align="center">
-  <b>用你最爱的粤语歌练粤拼。</b><br>
+  <b>学会粤语歌词里每个字的发音。</b><br>
   看着歌词一行行打出粤拼，打错的字自动进生词本，再用闪卡按记忆曲线复习。
-</p>
-
-<p align="center">
-  <a href="https://github.com/XimeCraft/CantoneseSongsLearner/releases/latest/download/LearningCantonese.dmg">
-    <img src="https://img.shields.io/badge/下载-Apple%20芯片%20(M1–M4)-2B57B7?style=for-the-badge&logo=apple&logoColor=white" alt="下载 Apple 芯片版">
-  </a>
-  <a href="https://github.com/XimeCraft/CantoneseSongsLearner/releases/latest/download/LearningCantonese-Intel.dmg">
-    <img src="https://img.shields.io/badge/下载-Intel%20芯片-555555?style=for-the-badge&logo=apple&logoColor=white" alt="下载 Intel 版">
-  </a>
 </p>
 
 <p align="center">
@@ -27,11 +18,26 @@
 
 <p align="center">中文 · <a href="README.en.md">English</a></p>
 
+这个应用只做一件事：帮你把粤语歌词的每个字读准。它不是粤语课程，不教词汇、语法和会话。
+
+## 两个版本，选一个下载
+
+**粤拼发音已经包含粤拼默写的全部功能。** 如果你不需要发音功能，又不想装那么大的应用，下载轻量的粤拼默写就够了。
+
+| 名称 | 版本 | 简介 | 下载 |
+|---|---|---|---|
+| **粤拼默写** | 1.0 稳定版<br>手册：本页 | 看着歌词打出每个字的粤拼，打错的字自动进生词本，按记忆曲线复习。英文界面。 | **[Apple 芯片](https://github.com/XimeCraft/CantoneseSongsLearner/releases/latest/download/LearningCantonese.dmg)**（37&nbsp;MB）<br>**[Intel 芯片](https://github.com/XimeCraft/CantoneseSongsLearner/releases/latest/download/LearningCantonese-Intel.dmg)**（51&nbsp;MB） |
+| **粤拼发音** | 1.1 测试版<br>[查看手册](https://github.com/XimeCraft/CantoneseSongsLearner/tree/v1.1-pronunciation#readme) | 录下你唱或读的歌词，逐字评测声母和韵母，可以听示范、回放录音、复习易错字。包含粤拼默写，有中文界面。 | **[Apple 芯片](https://github.com/XimeCraft/CantoneseSongsLearner/releases/download/v1.1/LearningCantonese.dmg)**（626&nbsp;MB）<br>暂无 Intel 版 |
+
+粤拼发音的安装包大，是因为里面带了评测发音用的语音模型。两个版本在 Mac 上是同一个应用，后装的会替换先装的，生词本和练习记录会保留。
+
+下面是**粤拼默写 1.0** 的手册。
+
 ![练习界面：输入一行歌词的粤拼，错的字用绿色标出正确读音](docs/screenshots/practice.png)
 
-## 为什么用歌来学
+## 它能帮你做什么
 
-- **旋律早就在脑子里。** 粤语歌你本来就会哼，缺的只是把每个字的读音和拼写对上号。跟着歌词打粤拼，记得牢，也不枯燥。
+- **只学歌词的发音。** 粤语歌你本来就会哼，缺的只是每个字怎么读。看着歌词打出粤拼，把字和读音对上号。
 - **当场知道错在哪。** 每行歌词按回车检查，打错或漏打的字立刻用绿色标出正确读音。
 - **错题自动沉淀。** 打错的字自动进生词本，记着它来自哪首歌、错过几次，还能按声母、韵母、声调筛选，专攻薄弱环节。
 - **按记忆曲线复习。** 闪卡用 Leitner 盒子安排复习间隔，首页直接告诉你今天有多少字到期。
