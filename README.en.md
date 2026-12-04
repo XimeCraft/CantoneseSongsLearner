@@ -26,186 +26,99 @@ This app does one thing: it helps you pronounce the lyrics of Cantonese songs. I
 
 | Name | Version | What it is | Download |
 |---|---|---|---|
-| **Jyutping Dictation** | 1.0 stable<br>[manual](https://github.com/XimeCraft/CantoneseSongsLearner/blob/main/README.en.md) | Type the Jyutping of each character in the lyrics, collect your mistakes in a word book and review them on a schedule. English interface. | **[Apple Silicon](https://github.com/XimeCraft/CantoneseSongsLearner/releases/download/v1.0/LearningCantonese.dmg)** (37&nbsp;MB)<br>**[Intel](https://github.com/XimeCraft/CantoneseSongsLearner/releases/download/v1.0/LearningCantonese-Intel.dmg)** (51&nbsp;MB) |
-| **Jyutping Pronunciation** | 1.1 beta<br>manual: this page | Record yourself singing or reading the lyrics and have the initial and final of each character checked, with spoken examples, playback and review. Includes Jyutping Dictation. English and Chinese interface. | **[Apple Silicon](https://github.com/XimeCraft/CantoneseSongsLearner/releases/download/v1.1/LearningCantonese.dmg)** (626&nbsp;MB)<br>no Intel version yet |
+| **Jyutping Dictation** | 1.0 stable<br>[manual](https://github.com/XimeCraft/CantoneseSongsLearner/blob/main/README.en.md) | Type the Jyutping of each character in the lyrics, collect your mistakes in a word book and review them on a schedule. English interface. | **[Apple Silicon](https://github.com/XimeCraft/CantoneseSongsLearner/releases/download/v1.0/LearningCantonese.dmg)** (39&nbsp;MB)<br>**[Intel](https://github.com/XimeCraft/CantoneseSongsLearner/releases/download/v1.0/LearningCantonese-Intel.dmg)** (54&nbsp;MB) |
+| **Jyutping Pronunciation** | 1.1 beta<br>manual: this page | Record yourself singing or reading the lyrics and have the initial and final of each character checked, with spoken examples, playback and review. Includes Jyutping Dictation. English and Chinese interface. | **[Apple Silicon](https://github.com/XimeCraft/CantoneseSongsLearner/releases/download/v1.1/LearningCantonese.dmg)** (629&nbsp;MB)<br>no Intel version yet |
 
 Jyutping Pronunciation is larger because it contains the speech models that check your pronunciation. Nothing else is downloaded after installing, and it works offline. On your Mac both versions are the same app: the one installed last replaces the other, and your word book and practice records are kept.
 
-![Pronunciation: green characters are right, red ones have an initial or final that may be off, amber ones are lazy sounds, with what was heard below](docs/screenshots/pronunciation.png)
+![Five steps for a line: listen, record, look at the colours, hear yourself, next line](docs/screenshots/practice.png)
 
 ## Install
 
-You need Apple silicon (M1 or later) and macOS 13.4 or later.
+You need Apple silicon and macOS 13.4 or later.
 
 1. Download **[LearningCantonese.dmg](https://github.com/XimeCraft/CantoneseSongsLearner/releases/download/v1.1/LearningCantonese.dmg)**, open it and drag Learning Cantonese to Applications.
-2. Open the app. It isn't notarised by Apple, so macOS blocks it: click "Done" (not "Move to Trash").
-3. Go to System Settings → Privacy & Security, scroll to Security, click "Open Anyway" next to Learning Cantonese and enter your password. It opens normally from then on.
-4. The first time you record, macOS asks whether the app may use the microphone. Click "Allow".
+2. Open the app. macOS blocks it: click "Done" (not "Move to Trash").
+3. Go to System Settings → Privacy & Security, scroll to Security and click "Open Anyway". It opens normally from then on.
 
-Steps 2 and 3 also work as one line in Terminal:
+## 1. Choose a song
 
-```bash
-xattr -dr com.apple.quarantine "/Applications/Learning Cantonese.app"
-```
+Click **Select Songs** on the home page:
 
-## Getting started
+![Choose a song: search, click a song, click Pronunciation](docs/screenshots/choose-song.png)
 
-1. Click **Select Songs**, pick a song you can sing and click **Pronunciation**.
-2. Click **Listen** to hear how the line is read.
-3. Press **Space** to start recording, sing or read the line, and press **Space** again to stop. Within about a second every character has a colour.
-4. If something is red, compare **My recording** with **Listen** and record again. If not, press **→** for the next line.
+Next time, go on from the home page:
 
-The syllables above the lyrics are **Jyutping**, the Cantonese romanisation of the Linguistic Society of Hong Kong. In 外 `ngoi6`, `ng` is the initial, `oi` the final and `6` the tone. You can practise without knowing it: just repeat the example. To learn more, there is a 20-minute introduction ([YouTube](https://www.youtube.com/watch?v=y0D7j03GWXc&t=14s), [Bilibili](https://www.bilibili.com/video/BV1kU4y1r7qR/)) and a [Jyutping chart](https://jyutping.org/).
+![Home: go on where you stopped, pick a new song, marked characters, settings](docs/screenshots/home.png)
 
-## Pronunciation
+## 2. Record
 
-There are three ways in: select a song in the song table and click **Pronunciation**, use the button at the top right of the lyrics page, or click **Pronunciation** under **Continue** on the home page, which goes on at the line you stopped on.
+![Recording: press Space, start reading when it is red, press Space again](docs/screenshots/record.png)
 
-### Listen to the example
+The first time, macOS asks whether the app may use the microphone. Click "Allow". Recordings are checked on your Mac, not saved and not uploaded.
 
-- **Listen** (↑) reads the line with the Cantonese voice built into macOS. Press it again to stop.
-- **Speed** has four steps: **1** slowest, **2** slow, **3** normal, **4** fast. Click a number or press it on the keyboard to change to that speed and hear the example again. Your choice is remembered.
-- Characters with several readings follow the Jyutping of the lyrics.
-- The voice reads, it doesn't sing.
+## 3. Read the result
 
-### Record
+![The colours: green is right, red is off, amber is a lazy sound, grey numbers are tones](docs/screenshots/colours.png)
 
-There are two ways to record. Choose one in **Settings**:
+- Above the lyrics is [Jyutping](https://jyutping.org/): first the initial, then the final, then the number of the tone. You can practise without knowing it, just repeat the example.
+- **Lazy sounds** (懒音) are common among native speakers, so you decide whether to change them.
+- Marked red although you think it was right? Compare **Listen** with **My recording**. If they sound the same, it is probably a false alarm.
 
-| Way to record | How it works | Good for |
-|---|---|---|
-| **Press twice** (default) | Press once to start and again to stop and check | Long lines, hands free |
-| **Hold** | Hold the key while you speak, let go to stop and check | Going quickly from line to line |
+## 4. Review the marked characters
 
-- The key and the record button on screen work in the same way.
-- After pressing, the app shows "Starting microphone". Wait for the red **● Recording** before you begin, or the first characters are lost.
-- The level bar moves with your voice. If it doesn't, no sound is coming in.
-- A recording stops by itself after 28 seconds and is checked. Holding the key for less than half a second gives "Too short".
-- **← →** during a recording changes the line and drops the recording.
-- Recordings are checked on your Mac, not saved and not uploaded.
+Characters marked red or amber are collected in the word book:
 
-### Read the result
+![Marked characters: how often, the main problem, the level, and the button for the flashcards](docs/screenshots/marked.png)
 
-| Colour | Meaning |
-|---|---|
-| **Green** | Initial and final are right |
-| **Red** | The initial or final may be off. Only the wrong part turns red, and below the character is what the app heard, or `—` when it did not hear the character |
-| **Amber** | A lazy sound (懒音): n and l mixed up, a dropped initial ng, gw as g, -ng as -n and so on. Native speakers often talk like this, so these are marked separately and you decide whether to change them |
-| **Grey number** | The tone, which is not checked |
+Click **Flashcards** to practise them one by one:
 
-Characters that are certainly right turn green first, the others follow.
+![Flashcard: only its character is judged; listen to the character, the phrase or your recording](docs/screenshots/card.png)
 
-In the picture above, 碰 `pung3` was read with a t, so the `p` is red with `tung` below it. 外 `ngoi6` lost its initial ng, which is a lazy sound.
-
-### Play back and record again
-
-- **My recording** (↓) plays what you just recorded; press it again to stop. Compare it with the example to tell a real mistake from a false alarm.
-- To try again, just press the record key. The new result replaces the old one. Every check counts towards the number of checks of a character.
-
-### Change the line and other buttons
-
-- **← →** go to the previous or next line. The line you reached is saved.
-- **Show jyutping**: untick it to hide the Jyutping and read from memory. It appears once the line has been checked.
-- **Dictation / Pronunciation** switches between the two modes of the same song. Each keeps its own line.
-- The characters **marked in this session** are listed at the bottom. **Pronunciation Book** next to them opens the book for this song.
-- Lines with English words, or whose characters and Jyutping don't pair up, can't be checked, but you can listen to them.
-
-## Pronunciation book
-
-![Pronunciation book: times marked, main problem, songs, level and next review](docs/screenshots/pronunciation-book.png)
-
-Characters marked red or amber are collected here, apart from the dictation word book. To open it, click **Word Book** on the home page and then **Pronunciation** at the top left.
-
-- **Marked**: times marked / times checked. `2 / 2` means you read it twice and it was marked both times.
-- **Mostly**: whether the initial (声母), the final (韵母) or not being heard was the usual problem.
-- **Songs**: where it was marked and how often. The dropdown at the top left limits the table to one song.
-- Click a header to sort, right-click it to filter, for example to see only characters with the initial `ng`.
-- **Delete** removes the selected character, **Clear** removes them all. The dictation word book is not touched.
-
-## Pronunciation flashcards
-
-![Flashcard: a character, its Jyutping and the lyric it is in; only that character is judged](docs/screenshots/pronunciation-card.png)
-
-Click **Flashcards** at the top right of the book. Each card is one marked character with the lyric phrase it appears in.
-
-- **Listen** (↑) reads just the character, **Whole phrase** (P) reads the whole phrase. Changing the speed repeats the one you heard last.
-- Record the character alone or the whole phrase: **only that character is judged**, and mistakes in the rest of the phrase don't matter. Reading the phrase gives a more reliable result.
-- Up to 20 cards per round, only characters due today. **← →** go back and forth.
-- Every character has a level from 1 to 5. A right answer moves it up one level, and the next review comes 1, 2, 4, 7 or 15 days later. A wrong one sends it back to level 1, due today. Lazy sounds count as right.
-- Only the first recording of a character in a round changes its level, so you can repeat it freely afterwards.
-- A character marked red in a song again also goes back to level 1.
+A right answer moves the character up one level, and it comes back after 1, 2, 4, 7 or 15 days. A wrong one sends it back to level 1, due today. Only the first recording in a round counts, so repeat it as often as you like.
 
 ## Settings
 
-![Settings: language, keys and how to record](docs/screenshots/settings.png)
+![Settings: language, keys, and whether to press twice or hold](docs/screenshots/settings.png)
 
-**Settings** is at the top right of the home page, the Pronunciation page and the flashcards, or press ⌘ + comma. Changes take effect at once and are saved.
-
-- **Language · 语言**: English or Chinese interface.
-- **Keys**: click a key on the right, then press the new one. Esc keeps the old key. Letters, Space, ↑ ↓, and the left and right Option and Shift keys all work. ← →, Enter, Tab, Control, Command and the numbers 1–4 have other uses and can't be chosen, and you are told when a key is already taken.
-- **Recording**: press twice or hold, see "Record" above. Holding works well with a key of its own, such as the right Option key.
-
-### Default keys
-
-| Key | Action |
-|---|---|
-| Space | Record |
-| ↑ | Listen |
-| P | Whole phrase (flashcards) |
-| ↓ | My recording |
-| ← → | Previous / next line or card |
-
-The first four can be changed in Settings.
+← → go to the previous and next line. These two can't be changed.
 
 ## Getting better results
 
-The pronunciation check is a beta with **many false alarms**, so treat the result as a hint. The speech models have been validated on speech only, not on singing. This helps:
+The pronunciation check is a beta with **many false alarms**, so treat the result as a hint.
 
-- Read first, then sing. Reading is judged more reliably than singing.
-- Don't play the backing track or the original; practise with headphones. Even the original recording gets characters marked.
-- Read the whole line in one go instead of single characters.
-- If a character keeps turning red, compare the example with your recording. If they sound the same, it is probably a false alarm.
+- Read first, then sing. The speech models have been validated on speech only, and singing gets more false alarms.
+- Don't play the backing track or the original; practise with headphones.
+- Read the whole line in one go.
 
 ## Jyutping dictation
 
 ![Dictation: type the Jyutping of a lyric line, wrong syllables show the answer in green](docs/screenshots/dictation.png)
 
-This version also contains the dictation: type the Jyutping of each character while looking at the lyrics, and review your mistakes with the word book and flashcards. It works as in 1.0 and is described in the **[manual of Jyutping Dictation](https://github.com/XimeCraft/CantoneseSongsLearner/blob/main/README.en.md)**. The button called Play Cantonese there is **Dictation** here.
-
-One thing is new: once you have answered a dictation flashcard, you can listen to it and record it as well. That is extra practice. It changes neither the level nor the pronunciation book.
-
-## Songs
-
-![Select Songs: sessions, completion and error rate for every song](docs/screenshots/songs.png)
-
-58 Cantonese songs are built in. For others, type the full song name in the search box of the song table, click **Search Online**, pick the singer and click **Download Lyric** (an index of 7,000+ songs, with lyrics from feitsui.com). Songs that are not in the index can be [added by hand](https://github.com/XimeCraft/CantoneseSongsLearner/blob/main/README.en.md#adding-your-own-songs).
-
-## Your data
-
-Everything stays on your Mac. There is no account and nothing is uploaded:
-
-| File | Contents |
-|---|---|
-| `data/pronunciation.json` | Pronunciation: the line reached in each song, marked characters, their levels and review dates |
-| `data/new words.json`, `data/progress.json` | Dictation: word book, practice statistics, levels and review dates |
-| `data/settings.json` | Language, keys, how to record, speed |
-| `data/songs/*.txt` | Lyrics |
-
-They are in `~/Library/Application Support/Learning Cantonese/`, or in the project's `data/` when running from source. To back up, copy that folder. Updating the app keeps your data.
+Type the Jyutping of each character while looking at the lyrics, and your mistakes go into the word book. See the **[manual of Jyutping Dictation](https://github.com/XimeCraft/CantoneseSongsLearner/blob/main/README.en.md)**. The button called Play Cantonese there is **Dictation** here.
 
 ## FAQ
 
-**macOS says the app is damaged or can't verify the developer.** The app isn't signed by Apple. Use "Open Anyway" as in step 3 of the install guide.
+<details>
+<summary>No sound, the app won't open, where the data is…</summary>
 
 **"No voice was recorded".** Turn on Learning Cantonese in System Settings → Privacy & Security → Microphone, then check the input device in System Settings → Sound.
 
-**Listen says there is no Cantonese voice.** Add one for Hong Kong, such as Sinji, in System Settings → Accessibility → Spoken Content → System Voice → Manage Voices.
+**There is no Cantonese voice.** Add one for Hong Kong, such as Sinji, in System Settings → Accessibility → Spoken Content → System Voice → Manage Voices.
 
-**Why are tones not checked?** In a song the pitch follows the melody, and the two speech models don't judge tones either. Only initials and finals are compared.
+**There is no "Open Anyway", or the app is "damaged".** Run `xattr -dr com.apple.quarantine "/Applications/Learning Cantonese.app"` in Terminal.
+
+**Why are tones not checked?** In a song the pitch follows the melody, and the two speech models don't judge tones either.
+
+**Some lines can't be recorded.** Lines with English words, or whose characters and Jyutping don't pair up, can't be checked, but you can listen to them.
+
+**My song can't be found.** You can [add it by hand](https://github.com/XimeCraft/CantoneseSongsLearner/blob/main/README.en.md#adding-your-own-songs).
 
 **Does it run on an Intel Mac?** Not yet. Use [Jyutping Dictation 1.0](https://github.com/XimeCraft/CantoneseSongsLearner/releases/download/v1.0/LearningCantonese-Intel.dmg). The check would take an estimated several seconds per line on Intel and was never tried on a real Intel Mac.
 
-**Where is the log?** `~/Library/Logs/LearningCantonese.log`.
+**Where is my data?** On your Mac in `~/Library/Application Support/Learning Cantonese/`. There is no account and nothing is uploaded. To back up, copy that folder; updating keeps it. The log is `~/Library/Logs/LearningCantonese.log`.
+
+</details>
 
 ## Developers
 
@@ -233,8 +146,8 @@ Scripts:
 | `./make_app.sh` | Creates `~/Applications/Learning Cantonese.app`, which runs `app.py` from this folder: code changes take effect immediately and data stays in `data/` |
 | `./make_dmg.sh` | Builds a standalone Apple silicon app with PyInstaller into `dist/LearningCantonese.dmg` (with the songs and the speech models from `data/models/pronunciation/`, never your word book or progress) |
 | `./make_dmg.sh intel` | Builds the Intel version `dist/LearningCantonese-Intel.dmg` on an Apple silicon Mac through Rosetta; runs on macOS 10.15+. It has no speech models, so it can't check pronunciation |
-| `uv run --python 3.12 --with-requirements requirements.txt --with pyobjc-framework-Cocoa tools/screenshots.py` | Regenerates the README screenshots: the English interface in `docs/screenshots/`, the Chinese one in `docs/screenshots/zh/`. Runs on a temporary copy of `data/`, so your data is untouched |
-| `uv run --with pillow python tools/make_icon.py assets` | Redraws the app icon (icns / ico / jpg) |
+| `uv run --python 3.12 --with-requirements requirements.txt --with pyobjc-framework-Quartz tools/screenshots.py` | Regenerates the pictures of the README with their boxes, arrows and notes: English in `docs/screenshots/`, Chinese in `docs/screenshots/zh/`. Runs on a temporary copy of `data/`, so your data is untouched |
+| `uv run --with pillow --with numpy python tools/make_icon.py assets/icon.png assets` | Makes the app icon (icns / ico / jpg) and `docs/icon.png` from `assets/icon.png` |
 | `uv run --python 3.12 --with onnx --with numpy tools/shorten_whisper.py` | Rewrites the Jyutping model in `data/models/pronunciation/` to listen to the length of the recording instead of always 30 seconds, which makes the check about twice as fast. Run it again after exporting the models from WhisperPOC |
 | `.venv/bin/python tools/backfill_song_misses.py` | One-off: attributes early word book mistakes to songs from the git history |
 
