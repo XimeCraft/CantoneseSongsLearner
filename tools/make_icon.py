@@ -1,52 +1,52 @@
-"""Draw the app icon: a jade seal with 粵 on cream paper.
+"""Make the app icon from a square picture.
 
-    uv run --with pillow python tools/make_icon.py <out dir>
+    uv run --with pillow --with numpy python tools/make_icon.py assets/icon.png assets
 
-Writes into <out dir>:
+Writes into the folder given last:
   windowIcon.icns / .ico / .jpg   macOS window and app icon (rounded, with shadow)
-  ios-icon-1024.png               iOS AppIcon: full-bleed 1024x1024, no transparency;
-                                  iOS rounds the corners itself
+and docs/icon.png, the one on top of the README.
 
-Needs the macOS fonts STHeiti and the iconutil command. Copy the files you want
-into assets/ (macOS) or the Xcode asset catalog (iOS).
+Needs the iconutil command of macOS.
 """
 import os
 import subprocess
 import sys
 import tempfile
 
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
+import numpy as np
+from PIL import Image, ImageDraw, ImageFilter
 
-HEI = '/System/Library/Fonts/STHeiti Medium.ttc'   # face index 1 = Heiti SC Medium
-PAPER = (244, 240, 230)
-JADE = (31, 111, 84)
-INK = (248, 245, 236)
+PROJECT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 S = 2048                      # working size, downscaled 2x for clean edges
 BODY = int(S * 824 / 1024)    # macOS icon grid: 824px body on a 1024 canvas
 OFF = (S - BODY) // 2
 RADIUS = int(BODY * 0.225)
+ROOM = 0.92                   # size of the picture in the body, so the round corners cut nothing off
 
 
-def centered_text(draw, text, fnt, cx, cy, fill):
-    l, t, r, b = draw.textbbox((0, 0), text, font=fnt)
-    draw.text((cx - (l + r) / 2, cy - (t + b) / 2), text, font=fnt, fill=fill)
+def artwork(path, size):
+    """The picture a little smaller on a size x size square, its background carried on to the edges."""
+    inner = int(size * ROOM)
+    pad = (size - inner) // 2
+    picture = Image.open(path).convert('RGB').resize((inner, inner), Image.LANCZOS)
+    sides = ((pad, size - inner - pad), (pad, size - inner - pad))
+    pixels = np.asarray(picture)
+    edge = np.pad(pixels, (*sides, (0, 0)), mode='edge')
+    # the background from the picture's border alone: what is drawn on it must not smear into it
+    border = np.concatenate([pixels[0], pixels[-1], pixels[:, 0], pixels[:, -1]])
+    around = edge.copy()
+    around[pad:pad + inner, pad:pad + inner] = np.median(border, axis=0)
+    body = Image.fromarray(around).filter(ImageFilter.GaussianBlur(size // 40))
+    # fade the picture in over its outermost pixels, so there is no line where it begins
+    fade = Image.new('L', (size, size), 0)
+    soft = size // 160
+    ImageDraw.Draw(fade).rectangle([pad + soft, pad + soft, pad + inner - soft, pad + inner - soft], fill=255)
+    body.paste(Image.fromarray(edge), (0, 0), fade.filter(ImageFilter.GaussianBlur(soft / 2)))
+    return body.convert('RGBA')
 
 
-def seal(size):
-    """The seal artwork on a size x size paper square."""
-    body = Image.new('RGBA', (size, size), PAPER + (255,))
-    d = ImageDraw.Draw(body)
-    m = int(size * 0.2)
-    d.rounded_rectangle([m, m, size - m, size - m], int(size * 0.07), fill=JADE)
-    inset = int(size * 0.035)
-    d.rounded_rectangle([m + inset, m + inset, size - m - inset, size - m - inset], int(size * 0.05),
-                        outline=PAPER, width=max(2, size // 165))
-    centered_text(d, '粵', ImageFont.truetype(HEI, int(size * 0.364), index=1), size / 2, size / 2, INK)
-    return body
-
-
-def mac_icon():
+def mac_icon(path):
     """Rounded body with a soft shadow on a transparent canvas, like system icons."""
     canvas = Image.new('RGBA', (S, S), (0, 0, 0, 0))
 
@@ -56,7 +56,7 @@ def mac_icon():
 
     mask = Image.new('L', (BODY, BODY), 0)
     ImageDraw.Draw(mask).rounded_rectangle([0, 0, BODY - 1, BODY - 1], RADIUS, fill=255)
-    canvas.paste(seal(BODY), (OFF, OFF), mask)
+    canvas.paste(artwork(path, BODY), (OFF, OFF), mask)
     return canvas.resize((1024, 1024), Image.LANCZOS)
 
 
@@ -70,20 +70,21 @@ def write_icns(icon, path):
         subprocess.run(['iconutil', '-c', 'icns', iconset, '-o', path], check=True)
 
 
-def main(out):
+def main(path, out):
     os.makedirs(out, exist_ok=True)
 
-    icon = mac_icon()
+    icon = mac_icon(path)
     write_icns(icon, f'{out}/windowIcon.icns')
     icon.save(f'{out}/windowIcon.ico', sizes=[(256, 256), (128, 128), (64, 64), (32, 32), (16, 16)])
     flat = Image.new('RGB', icon.size, (255, 255, 255))
     flat.paste(icon, mask=icon.split()[3])
     flat.resize((400, 400), Image.LANCZOS).save(f'{out}/windowIcon.jpg', quality=92)
 
-    # iOS: the whole square is the icon, no alpha channel
-    seal(S).convert('RGB').resize((1024, 1024), Image.LANCZOS).save(f'{out}/ios-icon-1024.png')
-    print('written to', out)
+    icon.resize((256, 256), Image.LANCZOS).save(os.path.join(PROJECT, 'docs', 'icon.png'))
+    print('written to', out, 'and docs/icon.png')
 
 
 if __name__ == '__main__':
-    main(sys.argv[1] if len(sys.argv) > 1 else 'assets')
+    if len(sys.argv) != 3:
+        sys.exit(__doc__)
+    main(*sys.argv[1:])

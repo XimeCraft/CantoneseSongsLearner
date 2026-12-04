@@ -26,8 +26,8 @@ This app does one thing: it helps you pronounce the lyrics of Cantonese songs. I
 
 | Name | Version | What it is | Download |
 |---|---|---|---|
-| **Jyutping Dictation** | 1.0 stable<br>manual: this page | Type the Jyutping of each character in the lyrics, collect your mistakes in a word book and review them on a schedule. English interface. | **[Apple Silicon](https://github.com/XimeCraft/CantoneseSongsLearner/releases/latest/download/LearningCantonese.dmg)** (37&nbsp;MB)<br>**[Intel](https://github.com/XimeCraft/CantoneseSongsLearner/releases/latest/download/LearningCantonese-Intel.dmg)** (51&nbsp;MB) |
-| **Jyutping Pronunciation** | 1.1 beta<br>[manual](https://github.com/XimeCraft/CantoneseSongsLearner/blob/v1.1-pronunciation/README.en.md) | Record yourself singing or reading the lyrics and have the initial and final of each character checked, with spoken examples, playback and review. Includes Jyutping Dictation. English and Chinese interface. | **[Apple Silicon](https://github.com/XimeCraft/CantoneseSongsLearner/releases/download/v1.1/LearningCantonese.dmg)** (626&nbsp;MB)<br>no Intel version yet |
+| **Jyutping Dictation** | 1.0 stable<br>manual: this page | Type the Jyutping of each character in the lyrics, collect your mistakes in a word book and review them on a schedule. English interface. | **[Apple Silicon](https://github.com/XimeCraft/CantoneseSongsLearner/releases/latest/download/LearningCantonese.dmg)** (39&nbsp;MB)<br>**[Intel](https://github.com/XimeCraft/CantoneseSongsLearner/releases/latest/download/LearningCantonese-Intel.dmg)** (54&nbsp;MB) |
+| **Jyutping Pronunciation** | 1.1 beta<br>[manual](https://github.com/XimeCraft/CantoneseSongsLearner/blob/v1.1-pronunciation/README.en.md) | Record yourself singing or reading the lyrics and have the initial and final of each character checked, with spoken examples, playback and review. Includes Jyutping Dictation. English and Chinese interface. | **[Apple Silicon](https://github.com/XimeCraft/CantoneseSongsLearner/releases/download/v1.1/LearningCantonese.dmg)** (629&nbsp;MB)<br>no Intel version yet |
 
 Jyutping Pronunciation is larger because it contains the speech models that check your pronunciation. On your Mac both versions are the same app: the one installed last replaces the other, and your word book and practice records are kept.
 
@@ -235,7 +235,7 @@ Scripts:
 | `./make_dmg.sh` | Builds a standalone Apple silicon app with PyInstaller into `dist/LearningCantonese.dmg` (songs only, never your word book or progress) |
 | `./make_dmg.sh intel` | Builds the Intel version `dist/LearningCantonese-Intel.dmg` on an Apple silicon Mac through Rosetta; runs on macOS 10.15+ |
 | `uv run --python 3.12 --with-requirements requirements.txt --with pyobjc-framework-Cocoa tools/screenshots.py` | Regenerates the README screenshots in `docs/screenshots/`. Runs on a temporary copy of `data/`, so your data is untouched |
-| `uv run --with pillow python tools/make_icon.py assets` | Redraws the app icon (icns / ico / jpg) |
+| `uv run --with pillow --with numpy python tools/make_icon.py assets/icon.png assets` | Makes the app icon (icns / ico / jpg) and `docs/icon.png` from `assets/icon.png` |
 | `.venv/bin/python tools/backfill_song_misses.py` | One-off: attributes early word book mistakes to songs from the git history |
 
 Publishing a release:

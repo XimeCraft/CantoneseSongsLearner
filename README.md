@@ -26,8 +26,8 @@
 
 | 名称 | 版本 | 简介 | 下载 |
 |---|---|---|---|
-| **粤拼默写** | 1.0 稳定版<br>手册：本页 | 看着歌词打出每个字的粤拼，打错的字自动进生词本，按记忆曲线复习。英文界面。 | **[Apple 芯片](https://github.com/XimeCraft/CantoneseSongsLearner/releases/latest/download/LearningCantonese.dmg)**（37&nbsp;MB）<br>**[Intel 芯片](https://github.com/XimeCraft/CantoneseSongsLearner/releases/latest/download/LearningCantonese-Intel.dmg)**（51&nbsp;MB） |
-| **粤拼发音** | 1.1 测试版<br>[查看手册](https://github.com/XimeCraft/CantoneseSongsLearner/tree/v1.1-pronunciation#readme) | 录下你唱或读的歌词，逐字评测声母和韵母，可以听示范、回放录音、复习易错字。包含粤拼默写，有中文界面。 | **[Apple 芯片](https://github.com/XimeCraft/CantoneseSongsLearner/releases/download/v1.1/LearningCantonese.dmg)**（626&nbsp;MB）<br>暂无 Intel 版 |
+| **粤拼默写** | 1.0 稳定版<br>手册：本页 | 看着歌词打出每个字的粤拼，打错的字自动进生词本，按记忆曲线复习。英文界面。 | **[Apple 芯片](https://github.com/XimeCraft/CantoneseSongsLearner/releases/latest/download/LearningCantonese.dmg)**（39&nbsp;MB）<br>**[Intel 芯片](https://github.com/XimeCraft/CantoneseSongsLearner/releases/latest/download/LearningCantonese-Intel.dmg)**（54&nbsp;MB） |
+| **粤拼发音** | 1.1 测试版<br>[查看手册](https://github.com/XimeCraft/CantoneseSongsLearner/tree/v1.1-pronunciation#readme) | 录下你唱或读的歌词，逐字评测声母和韵母，可以听示范、回放录音、复习易错字。包含粤拼默写，有中文界面。 | **[Apple 芯片](https://github.com/XimeCraft/CantoneseSongsLearner/releases/download/v1.1/LearningCantonese.dmg)**（629&nbsp;MB）<br>暂无 Intel 版 |
 
 粤拼发音的安装包大，是因为里面带了评测发音用的语音模型。两个版本在 Mac 上是同一个应用，后装的会替换先装的，生词本和练习记录会保留。
 
@@ -235,7 +235,7 @@ ln -s "$PY_LIB/tcl8.6" "$PY_LIB/tk8.6" .venv/lib/
 | `./make_dmg.sh` | 用 PyInstaller 打包成独立应用，生成 Apple 芯片版 `dist/LearningCantonese.dmg`（只带歌词，不带你的生词本和进度） |
 | `./make_dmg.sh intel` | 在 Apple 芯片 Mac 上借助 Rosetta 打包 Intel 版 `dist/LearningCantonese-Intel.dmg`，最低支持 macOS 10.15 |
 | `uv run --python 3.12 --with-requirements requirements.txt --with pyobjc-framework-Cocoa tools/screenshots.py` | 重新生成 `docs/screenshots/` 里的 README 截图。在 `data/` 的临时副本上运行，不会改动你的数据 |
-| `uv run --with pillow python tools/make_icon.py assets` | 重绘应用图标（icns / ico / jpg） |
+| `uv run --with pillow --with numpy python tools/make_icon.py assets/icon.png assets` | 用 `assets/icon.png` 生成应用图标（icns / ico / jpg）和 `docs/icon.png` |
 | `.venv/bin/python tools/backfill_song_misses.py` | 一次性脚本：根据 git 历史把早期的错字归属到歌曲 |
 
 发布新版本：
